@@ -9,6 +9,8 @@ import net.modificationstation.stationapi.api.client.item.CustomTooltipProvider;
 import net.modificationstation.stationapi.api.dispenser.ItemDispenseContext;
 import net.modificationstation.stationapi.api.item.CustomDispenseBehavior;
 
+import java.util.ArrayList;
+
 public class IndispensableBlockItem extends BlockItem implements CustomDispenseBehavior, CustomTooltipProvider {
     public IndispensableBlockItem(int i) {
         super(i);
@@ -25,7 +27,8 @@ public class IndispensableBlockItem extends BlockItem implements CustomDispenseB
     }
 
     @Override
-    public String[] getTooltip(ItemStack stack, String originalTooltip) {
-        return new String[]{originalTooltip, "Dispensers can only place this block"};
+    public void getTooltip(ArrayList<String> tooltip, ItemStack stack, String originalTooltip) {
+        tooltip.add(originalTooltip);
+        tooltip.add("Dispensers can only place this block");
     }
 }

@@ -9,6 +9,7 @@ import net.modificationstation.stationapi.api.client.event.gui.screen.container.
 import net.modificationstation.stationapi.api.client.item.CustomTooltipProvider;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 
 public class TooltipHelper {
 
@@ -27,7 +28,8 @@ public class TooltipHelper {
 
         if (provider != null) {
             // Call the deprecated method for now to not immediately break existing mods
-            tooltip.add(provider.getTooltip(itemStack, originalTooltip)[0]);
+            //noinspection removal
+            tooltip.addAll(Arrays.asList(provider.getTooltip(itemStack, originalTooltip)));
 
             // Then call the new method passing in the existing tooltip
             provider.getTooltip(tooltip, itemStack, originalTooltip);

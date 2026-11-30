@@ -13,6 +13,7 @@ import net.modificationstation.stationapi.api.network.packet.PacketHelper;
 import net.modificationstation.stationapi.api.template.item.TemplateItem;
 import net.modificationstation.stationapi.api.util.Identifier;
 
+import java.util.ArrayList;
 import java.util.Random;
 
 public class ModdedItem extends TemplateItem implements CustomReachProvider, CustomTooltipProvider {
@@ -46,10 +47,8 @@ public class ModdedItem extends TemplateItem implements CustomReachProvider, Cus
     }
 
     @Override
-    public String[] getTooltip(ItemStack stack, String originalTooltip) {
-        return new String[] {
-                "This has 50 block reach for tiles!",
-                originalTooltip
-        };
+    public void getTooltip(ArrayList<String> tooltip, ItemStack stack, String originalTooltip) {
+        tooltip.add("This has 50 block reach for tiles!");
+        tooltip.add(originalTooltip);
     }
 }
