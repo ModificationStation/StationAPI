@@ -47,6 +47,7 @@ public class NBTItem extends TemplateItem implements CustomTooltipProvider {
         return super.use(arg, arg2, arg3);
     }
 
+    @SuppressWarnings("removal") // Purposefully uses deprecated method to test backwards compatibility
     @Override
     public String[] getTooltip(ItemStack stack, String originalTooltip) {
         return new String[] {
