@@ -2,6 +2,7 @@ package net.modificationstation.stationapi.impl.item;
 
 import net.minecraft.item.ItemStack;
 import net.modificationstation.stationapi.api.block.BlockState;
+import net.modificationstation.stationapi.api.block.context.BlockTagContext;
 import net.modificationstation.stationapi.api.item.tool.StationTool;
 import net.modificationstation.stationapi.api.item.tool.ToolLevel;
 import net.modificationstation.stationapi.api.registry.BlockRegistry;
@@ -22,10 +23,10 @@ public class ToolEffectivenessImpl {
                 || stationTool.getEffectiveBlocks(item) != null);
     }
 
-    public static boolean isSuitableFor(ItemStack item, BlockState state) {
+    public static boolean isSuitableFor(ItemStack item, BlockState state, int meta) {
         return item.getItem() instanceof StationTool stationTool
-                && state.isIn(stationTool.getEffectiveBlocks(item))
-                && ToolLevel.isSuitable(stationTool.getMaterial(item).getToolLevel(), state);
+                && state.isIn(stationTool.getEffectiveBlocks(item), BlockTagContext.of(meta))
+                && ToolLevel.isSuitable(stationTool.getMaterial(item).getToolLevel(), state, meta);
     }
 
     public static float getMiningSpeedMultiplier(ItemStack item) {

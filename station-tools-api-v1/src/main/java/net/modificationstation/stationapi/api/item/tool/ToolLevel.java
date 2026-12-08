@@ -22,7 +22,7 @@ public abstract class ToolLevel {
     /**
      * @param blockState the block state the tool level is being tested against.
      * @param failed a collection of successor tool levels (as defined in {@link #GRAPH}) already tested in a run of
-     *               {@link #isSuitable(ToolLevel, BlockState)} that ended up being not suitable.
+     *               {@link #isSuitable(ToolLevel, BlockState, int)} that ended up being not suitable.
      *               <p>Each index corresponds to a level of the search down to the current point,
      *               0 being the tool level assigned to the tool item itself, and size-1 being immediate successors
      *               (and siblings of successors) of the current level.</p>
@@ -34,7 +34,7 @@ public abstract class ToolLevel {
      *               <li>
      *               Optional is empty - this means that the level is being tested in an unordered manner,
      *               thus keeping track of failed levels would yield no useful context. For example, this is done
-     *               in {@link #isSuitable(ToolLevel, BlockState)} when the initial level's hierarchy was exhausted,
+     *               in {@link #isSuitable(ToolLevel, BlockState, int)} when the initial level's hierarchy was exhausted,
      *               but no match was found. In this case we need to iterate through {@link #ALL_LEVELS}
      *               in order to determine if the tested block state requires any level at all,
      *               thus if a tool level performs a test involving the absent collection,
@@ -50,6 +50,7 @@ public abstract class ToolLevel {
      */
     protected record TestContext(
             BlockState blockState,
+            int meta,
             Optional<List<Set<ToolLevel>>> failed
     ) {}
 
@@ -81,15 +82,15 @@ public abstract class ToolLevel {
         return NUMERIC_LEVELS.get(level);
     }
 
-    public static boolean isSuitable(ToolLevel toolLevel, BlockState state) {
+    public static boolean isSuitable(ToolLevel toolLevel, BlockState state, int meta) {
         if (toolLevel == null) {
             // Tool provides no level - can only mine blocks that don't require a level
-            var context = new TestContext(state, Optional.empty());
+            var context = new TestContext(state, meta, Optional.empty());
             return ALL_LEVELS.stream().noneMatch(level -> level.isSuitable(context));
         }
-        return toolLevel.cache.computeIfAbsent(state, key -> {
+        return toolLevel.cache.computeIfAbsent(new TargetEntry(state, meta), key -> {
             var failed = new ArrayList<Set<ToolLevel>>();
-            var context = new TestContext(state, Optional.of(Collections.unmodifiableList(failed)));
+            var context = new TestContext(state, meta, Optional.of(Collections.unmodifiableList(failed)));
             var toolLevels = new HashSet<ToolLevel>();
             toolLevels.add(toolLevel);
 
@@ -125,13 +126,15 @@ public abstract class ToolLevel {
             // Hierarchy exhausted, but no exit,
             // So we need to test if the block requires any level,
             // Because if it doesn't, the tool level is suitable.
-            var noFailedContext = new TestContext(context.blockState, Optional.empty());
+            var noFailedContext = new TestContext(context.blockState,  meta, Optional.empty());
             var failedFlat = failed.stream().flatMap(Set::stream).collect(Collectors.toSet());
             return ALL_LEVELS.stream().filter(Predicate.not(failedFlat::contains)).noneMatch(level -> level.isSuitable(noFailedContext));
         });
     }
 
-    protected final Reference2BooleanMap<BlockState> cache = new Reference2BooleanOpenHashMap<>();
+    protected record TargetEntry(BlockState state, int meta) {}
+
+    protected final Reference2BooleanMap<TargetEntry> cache = new Reference2BooleanOpenHashMap<>();
     protected boolean equivalentToImmediateSiblings;
 
     protected ToolLevel() {

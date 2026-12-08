@@ -1,6 +1,7 @@
 package net.modificationstation.stationapi.api.item.tool;
 
 import net.minecraft.block.Block;
+import net.modificationstation.stationapi.api.block.context.BlockTagContext;
 import net.modificationstation.stationapi.api.tag.TagKey;
 
 /**
@@ -20,7 +21,7 @@ public class TagToolLevel extends ToolLevel {
 
     @Override
     protected boolean isSuitable(TestContext context) {
-        return context.blockState().isIn(tag);
+        return context.blockState().isIn(tag, BlockTagContext.of(context.meta()));
     }
 
     @Override

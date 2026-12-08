@@ -55,12 +55,12 @@ class HoeItemMixin extends Item implements StationHoeItem {
     @Override
     public boolean isSuitableFor(PlayerEntity player, ItemStack itemStack, BlockView blockView, BlockPos blockPos, BlockState state) {
         return ToolEffectivenessImpl.shouldApplyCustomLogic(itemStack, state)
-                ? ToolEffectivenessImpl.isSuitableFor(itemStack, state) : super.isSuitableFor(player, itemStack, blockView, blockPos, state);
+                ? ToolEffectivenessImpl.isSuitableFor(itemStack, state, blockView.getBlockMeta(blockPos.x, blockPos.y, blockPos.z)) : super.isSuitableFor(player, itemStack, blockView, blockPos, state);
     }
 
     @Override
     public float getMiningSpeedMultiplier(PlayerEntity player, ItemStack itemStack, BlockView blockView, BlockPos blockPos, BlockState state) {
-        return ToolEffectivenessImpl.shouldApplyCustomLogic(itemStack, state) && ToolEffectivenessImpl.isSuitableFor(itemStack, state)
+        return ToolEffectivenessImpl.shouldApplyCustomLogic(itemStack, state) && ToolEffectivenessImpl.isSuitableFor(itemStack, state, blockView.getBlockMeta(blockPos.x, blockPos.y, blockPos.z))
                 ? ToolEffectivenessImpl.getMiningSpeedMultiplier(itemStack) : super.getMiningSpeedMultiplier(player, itemStack, blockView, blockPos, state);
     }
 }
