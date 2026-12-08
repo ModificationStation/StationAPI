@@ -72,6 +72,8 @@ public class ChunkSection {
      * and its block. Global sections share {@link GlobalStates#blockIds()}.
      */
     private int[] blockIds = {AIR.block.id};
+    /** the fields reads use, swapped as one so a read on another thread never mixes two layouts */
+    private volatile Layout layout = new Layout(bits, data, palette, blockIds);
     int paletteSize = 1;
     /** state to palette index, built once the palette passes {@link #MAP_AT} entries */
     private @Nullable Reference2IntOpenHashMap<BlockState> paletteLookup;
@@ -102,19 +104,23 @@ public class ChunkSection {
 
     public BlockState getBlockState(int x, int y, int z) {
         // PackedIndices.get, written out: this is the hottest read
-        int bits = this.bits;
+        Layout layout = this.layout;
+        int bits = layout.bits;
         int bit = (y << 8 | z << 4 | x) * bits;
-        int window = (int) INT_LE.get(data, bit >>> 3);
-        return palette[(window >>> (bit & 7)) & ((1 << bits) - 1)];
+        int window = (int) INT_LE.get(layout.data, bit >>> 3);
+        return layout.palette[(window >>> (bit & 7)) & ((1 << bits) - 1)];
     }
 
     /** {@return the block ID of the block's state}, {@link #getBlockState}'s read through {@link #blockIds} */
     public int getBlockId(int x, int y, int z) {
-        int bits = this.bits;
+        Layout layout = this.layout;
+        int bits = layout.bits;
         int bit = (y << 8 | z << 4 | x) * bits;
-        int window = (int) INT_LE.get(data, bit >>> 3);
-        return blockIds[(window >>> (bit & 7)) & ((1 << bits) - 1)];
+        int window = (int) INT_LE.get(layout.data, bit >>> 3);
+        return layout.blockIds[(window >>> (bit & 7)) & ((1 << bits) - 1)];
     }
+
+    private record Layout(int bits, byte[] data, BlockState[] palette, int[] blockIds) {}
 
     /**
      * @return the previous state
@@ -203,6 +209,7 @@ public class ChunkSection {
         int index = paletteSize++;
         palette[index] = state;
         blockIds[index] = state.block.id;
+        layout = new Layout(bits, data, palette, blockIds);
         if (paletteLookup != null) paletteLookup.put(state, index);
         if (paletteSize > 1 << bits) {
             // under 4 bits, go straight to 4: sections pass 2-8 states while they're generated, and compaction
@@ -284,6 +291,7 @@ public class ChunkSection {
             if (palette.length != n) {
                 palette = Arrays.copyOf(palette, n);
                 blockIds = Arrays.copyOf(blockIds, n);
+                layout = new Layout(bits, data, palette, blockIds);
             }
             return;
         }
@@ -339,6 +347,7 @@ public class ChunkSection {
         this.bits = bits;
         this.data = data;
         this.nonEmptyBlockCount = (short) nonEmpty;
+        this.layout = new Layout(bits, data, palette, this.blockIds);
     }
 
     /** replaces the block states with {@code state} in every block */
