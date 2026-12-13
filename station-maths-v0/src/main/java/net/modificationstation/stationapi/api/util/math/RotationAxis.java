@@ -48,7 +48,7 @@ public interface RotationAxis {
     /// @param angle angle in degrees
     /// @return the quaternion
     default Quaternionf rotationDegrees(float angle) {
-        return rotation(angle * MathHelper.RADIANS_TO_DEGREES);
+        return rotation(angle * MathHelper.DEGREES_TO_RADIANS);
     }
 
     /// Rotates the matrix by the given angle around this axis.
@@ -66,7 +66,7 @@ public interface RotationAxis {
     /// @param angle  angle in degrees
     /// @return the rotated matrix
     default Matrix3f rotateDegrees(Matrix3f matrix, float angle) {
-        return rotate(matrix, angle * MathHelper.RADIANS_TO_DEGREES);
+        return rotate(matrix, angle * MathHelper.DEGREES_TO_RADIANS);
     }
 
     /// Rotates the matrix by the given angle around this axis.
@@ -84,7 +84,7 @@ public interface RotationAxis {
     /// @param angle  angle in degrees
     /// @return the rotated matrix
     default Matrix4f rotateDegrees(Matrix4f matrix, float angle) {
-        return rotate(matrix, angle * MathHelper.RADIANS_TO_DEGREES);
+        return rotate(matrix, angle * MathHelper.DEGREES_TO_RADIANS);
     }
 
     // Helper interface so we don't have inner class spam

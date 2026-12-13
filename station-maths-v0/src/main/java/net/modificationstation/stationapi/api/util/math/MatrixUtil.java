@@ -187,12 +187,4 @@ public class MatrixUtil {
     public static boolean isOrthonormal(final Matrix4fc matrix) {
         return checkProperty(matrix, 16);
     }
-
-    public static Matrix4f translateTmp(float x, float y, float z, Matrix4f dest) {
-        dest.identity();
-        dest.m03(x);
-        dest.m13(y);
-        dest.m23(z);
-        return dest;
-    }
 }

@@ -29,8 +29,6 @@ public class StationTessellatorImpl implements StationTessellator {
     private final int[] fastVertexData = new int[32];
     private final Vector4f damageUV = new Vector4f();
 
-    private final Matrix4f textureMatrix = new Matrix4f();
-
     public StationTessellatorImpl(Tessellator tessellator) {
         self = tessellator;
         access = (TessellatorAccessor) tessellator;
@@ -61,7 +59,7 @@ public class StationTessellatorImpl implements StationTessellator {
         fastVertexData[30] = normal;
         if (spreadUV) {
             Direction facing = quad.getFace();
-            Matrix4f texture = MatrixUtil.translateTmp((float) access.getXOffset(), (float) access.getYOffset(), (float) access.getZOffset(), textureMatrix);
+            Matrix4f texture = new Matrix4f().translation((float) access.getXOffset(), (float) access.getYOffset(), (float) access.getZOffset());
             texture.invert();
             damageUV.set(Float.intBitsToFloat(fastVertexData[0]), Float.intBitsToFloat(fastVertexData[1]), Float.intBitsToFloat(fastVertexData[2]), 1.0F);
             texture.transform(damageUV);

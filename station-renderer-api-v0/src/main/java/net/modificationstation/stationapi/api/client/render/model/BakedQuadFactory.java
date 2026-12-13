@@ -99,7 +99,7 @@ public class BakedQuadFactory {
         fs[CubeFace.DirectionIds.NORTH] = from.x() / 16.0F;
         fs[CubeFace.DirectionIds.WEST] = to.z() / 16.0F;
         fs[CubeFace.DirectionIds.UP] = to.y() / 16.0F;
-        fs[CubeFace.DirectionIds.SOUTH] = to.z() / 16.0F;
+        fs[CubeFace.DirectionIds.SOUTH] = to.x() / 16.0F;
         return fs;
     }
 

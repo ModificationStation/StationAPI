@@ -2,8 +2,6 @@ package net.modificationstation.stationapi.api.util.math;
 
 import com.google.common.primitives.Floats;
 import com.google.common.primitives.Ints;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 
 /**
  * Extended version of vanilla's {@link net.minecraft.util.math.MathHelper}
