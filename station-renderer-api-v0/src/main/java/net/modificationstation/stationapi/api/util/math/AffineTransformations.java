@@ -6,6 +6,9 @@ import net.fabricmc.api.Environment;
 import net.modificationstation.stationapi.api.util.Util;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.EnumMap;
 import java.util.function.Supplier;
@@ -15,11 +18,11 @@ public class AffineTransformations {
     private static final Logger LOGGER = LogManager.getLogger();
     public static final EnumMap<Direction, AffineTransformation> DIRECTION_ROTATIONS = Util.make(Maps.newEnumMap(Direction.class), (enumMap) -> {
         enumMap.put(Direction.SOUTH, AffineTransformation.identity());
-        enumMap.put(Direction.EAST, new AffineTransformation(null, new Quaternion(new Vec3f(0.0F, 1.0F, 0.0F), 90.0F, true), null, null));
-        enumMap.put(Direction.WEST, new AffineTransformation(null, new Quaternion(new Vec3f(0.0F, 1.0F, 0.0F), -90.0F, true), null, null));
-        enumMap.put(Direction.NORTH, new AffineTransformation(null, new Quaternion(new Vec3f(0.0F, 1.0F, 0.0F), 180.0F, true), null, null));
-        enumMap.put(Direction.UP, new AffineTransformation(null, new Quaternion(new Vec3f(1.0F, 0.0F, 0.0F), -90.0F, true), null, null));
-        enumMap.put(Direction.DOWN, new AffineTransformation(null, new Quaternion(new Vec3f(1.0F, 0.0F, 0.0F), 90.0F, true), null, null));
+        enumMap.put(Direction.EAST, new AffineTransformation(null, new Quaternionf().rotateY((float) (Math.PI / 2)), null, null));
+        enumMap.put(Direction.WEST, new AffineTransformation(null, new Quaternionf().rotateY((float) (-Math.PI / 2)), null, null));
+        enumMap.put(Direction.NORTH, new AffineTransformation(null, new Quaternionf().rotateY((float) Math.PI), null, null));
+        enumMap.put(Direction.UP, new AffineTransformation(null, new Quaternionf().rotateX((float) (-Math.PI / 2)), null, null));
+        enumMap.put(Direction.DOWN, new AffineTransformation(null, new Quaternionf().rotateX((float) (Math.PI / 2)), null, null));
     });
     public static final EnumMap<Direction, AffineTransformation> INVERTED_DIRECTION_ROTATIONS = Util.make(Maps.newEnumMap(Direction.class), (enumMap) -> {
         Direction[] var1 = Direction.values();
@@ -31,9 +34,9 @@ public class AffineTransformations {
     });
 
     public static AffineTransformation setupUvLock(AffineTransformation affineTransformation) {
-        Matrix4f matrix4f = Matrix4f.translate(0.5F, 0.5F, 0.5F);
-        matrix4f.multiply(affineTransformation.getMatrix());
-        matrix4f.multiply(Matrix4f.translate(-0.5F, -0.5F, -0.5F));
+        Matrix4f matrix4f = new Matrix4f().translation(0.5F, 0.5F, 0.5F);
+        matrix4f.mul(affineTransformation.getMatrix());
+        matrix4f.translate(-0.5F, -0.5F, -0.5F);
         return new AffineTransformation(matrix4f);
     }
 
@@ -42,7 +45,7 @@ public class AffineTransformations {
         AffineTransformation affineTransformation2 = affineTransformation.invert();
         if (affineTransformation2 == null) {
             LOGGER.warn(supplier.get());
-            return new AffineTransformation(null, null, new Vec3f(0.0F, 0.0F, 0.0F), null);
+            return new AffineTransformation(null, null, new Vector3f(0.0F, 0.0F, 0.0F), null);
         } else {
             AffineTransformation affineTransformation3 = INVERTED_DIRECTION_ROTATIONS.get(direction).multiply(affineTransformation2).multiply(DIRECTION_ROTATIONS.get(direction2));
             return setupUvLock(affineTransformation3);

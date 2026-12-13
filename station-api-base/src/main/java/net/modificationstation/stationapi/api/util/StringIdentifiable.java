@@ -52,6 +52,7 @@ public interface StringIdentifiable {
         };
     }
 
+    // This is terrible naming
     class Codec<E extends Enum<E>>
             implements com.mojang.serialization.Codec<E> {
         private final com.mojang.serialization.Codec<E> base;

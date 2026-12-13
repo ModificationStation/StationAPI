@@ -12,8 +12,11 @@ import net.modificationstation.stationapi.api.util.StringIdentifiable;
 import net.modificationstation.stationapi.api.util.Util;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.joml.*;
 
+import java.lang.Math;
 import java.util.*;
+import java.util.Random;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -35,7 +38,7 @@ public enum Direction implements StringIdentifiable {
     @SerializedName("east")
     EAST(5, 4, 3, "east", AxisDirection.POSITIVE, X, new Vec3i(1, 0, 0));
 
-    public static final Codec<Direction> CODEC;
+    public static final StringIdentifiable.Codec<Direction> CODEC;
     public static final com.mojang.serialization.Codec<Direction> VERTICAL_CODEC;
     private final int id;
     private final int idOpposite;
@@ -44,6 +47,7 @@ public enum Direction implements StringIdentifiable {
     private final Axis axis;
     private final AxisDirection direction;
     private final Vec3i vector;
+    private final Vector3f normal3f;
     private final int offsetX, offsetY, offsetZ;
     private static final Direction[] ALL;
     private static final Direction[] VALUES;
@@ -58,30 +62,31 @@ public enum Direction implements StringIdentifiable {
         this.axis = axis;
         this.direction = direction;
         this.vector = vector;
+        this.normal3f = new Vector3f(vector.getX(), vector.getY(), vector.getZ());
         offsetX = vector.getX();
         offsetY = vector.getY();
         offsetZ = vector.getZ();
     }
 
     public static Direction[] getEntityFacingOrder(Entity entity) {
-        final float f = entity.pitch * ((float)Math.PI / 180);
-        final float g = -entity.yaw * ((float)Math.PI / 180);
-        final float h = net.minecraft.util.math.MathHelper.sin(f);
-        final float i = net.minecraft.util.math.MathHelper.cos(f);
-        final float j = net.minecraft.util.math.MathHelper.sin(g);
-        final float k = net.minecraft.util.math.MathHelper.cos(g);
-        final boolean bl = j > 0.0f;
-        final boolean bl2 = h < 0.0f;
-        final boolean bl3 = k > 0.0f;
-        final float l = bl ? j : -j;
-        final float m = bl2 ? -h : h;
-        final float n = bl3 ? k : -k;
-        final float o = l * i;
-        final float p = n * i;
-        final Direction direction = bl ? EAST : WEST;
-        final Direction direction2 = bl2 ? UP : DOWN;
-        final Direction direction3 = bl3 ? SOUTH : NORTH;
-        return l > n ? m > o ? Direction.listClosest(direction2, direction, direction3) : p > m ? Direction.listClosest(direction, direction3, direction2) : Direction.listClosest(direction, direction2, direction3) : m > p ? Direction.listClosest(direction2, direction3, direction) : o > m ? Direction.listClosest(direction3, direction, direction2) : Direction.listClosest(direction3, direction2, direction);
+        final float pitch = entity.pitch * ((float)Math.PI / 180);
+        final float yaw = -entity.yaw * ((float)Math.PI / 180);
+        final float pitchSin = MathHelper.sin(pitch);
+        final float pitchCos = MathHelper.cos(pitch);
+        final float yawSin = MathHelper.sin(yaw);
+        final float yawCos = MathHelper.cos(yaw);
+        final boolean isX = yawSin > 0.0f;
+        final boolean isY = pitchSin < 0.0f;
+        final boolean isZ = yawCos > 0.0f;
+        final float xYaw = isX ? yawSin : -yawSin;
+        final float yMag = isY ? -pitchSin : pitchSin;
+        final float zYaw = isZ ? yawCos : -yawCos;
+        final float xMag = xYaw * pitchCos;
+        final float zMag = zYaw * pitchCos;
+        final Direction facingX = isX ? EAST : WEST;
+        final Direction facingY = isY ? UP : DOWN;
+        final Direction facingZ = isZ ? SOUTH : NORTH;
+        return xYaw > zYaw ? yMag > xMag ? Direction.listClosest(facingY, facingX, facingZ) : zMag > yMag ? Direction.listClosest(facingX, facingZ, facingY) : Direction.listClosest(facingX, facingY, facingZ) : yMag > zMag ? Direction.listClosest(facingY, facingZ, facingX) : xMag > yMag ? Direction.listClosest(facingZ, facingX, facingY) : Direction.listClosest(facingZ, facingY, facingX);
     }
 
     /**
@@ -92,10 +97,8 @@ public enum Direction implements StringIdentifiable {
     }
 
     public static Direction transform(Matrix4f matrix, Direction direction) {
-        Vec3i vec3i = direction.getVector();
-        Vec4f vector4f = new Vec4f(vec3i.getX(), vec3i.getY(), vec3i.getZ(), 0.0f);
-        vector4f.transform(matrix);
-        return Direction.getFacing(vector4f.getX(), vector4f.getY(), vector4f.getZ());
+        Vector3f vector3f = matrix.transformDirection(direction.getUnitVec3f(), new Vector3f());
+        return Direction.getFacing(vector3f.x(), vector3f.y(), vector3f.z());
     }
 
     public static Collection<Direction> shuffle(Random random) {
@@ -106,24 +109,14 @@ public enum Direction implements StringIdentifiable {
         return Stream.of(ALL);
     }
 
-    public Quaternion getRotationQuaternion() {
-        Quaternion quaternion = Vec3f.POSITIVE_X.getDegreesQuaternion(90.0f);
+    public Quaternionf getRotationQuaternion() {
         return switch (this) {
-            case DOWN -> Vec3f.POSITIVE_X.getDegreesQuaternion(180.0f);
-            case UP -> Quaternion.IDENTITY.copy();
-            case NORTH -> {
-                quaternion.hamiltonProduct(Vec3f.POSITIVE_Z.getDegreesQuaternion(180.0f));
-                yield quaternion;
-            }
-            case SOUTH -> quaternion;
-            case WEST -> {
-                quaternion.hamiltonProduct(Vec3f.POSITIVE_Z.getDegreesQuaternion(-90.0f));
-                yield quaternion;
-            }
-            case EAST -> {
-                quaternion.hamiltonProduct(Vec3f.POSITIVE_Z.getDegreesQuaternion(90.0f));
-                yield quaternion;
-            }
+            case DOWN -> new Quaternionf().rotationX((float) Math.PI);
+            case UP -> new Quaternionf();
+            case NORTH -> new Quaternionf().rotationXYZ((float) (Math.PI / 2), 0.0F, (float) Math.PI);
+            case SOUTH -> new Quaternionf().rotationX((float) (Math.PI / 2));
+            case WEST -> new Quaternionf().rotationXYZ((float) (Math.PI / 2), 0.0F, (float) (Math.PI / 2));
+            case EAST -> new Quaternionf().rotationXYZ((float) (Math.PI / 2), 0.0F, (float) (-Math.PI / 2));
         };
     }
 
@@ -239,8 +232,8 @@ public enum Direction implements StringIdentifiable {
         return offsetZ;
     }
 
-    public Vec3f getUnitVector() {
-        return new Vec3f(getOffsetX(), getOffsetY(), getOffsetZ());
+    public Vector3f getUnitVector() {
+        return new Vector3f(getOffsetX(), getOffsetY(), getOffsetZ());
     }
 
     public String getName() {
@@ -299,15 +292,15 @@ public enum Direction implements StringIdentifiable {
     }
 
     public static Direction getFacing(float x, float y, float z) {
-        Direction direction = WEST;
-        float f = Float.MIN_VALUE;
-        for (Direction direction2 : ALL) {
-            float g = x * (float)direction2.vector.getX() + y * (float)direction2.vector.getY() + z * (float)direction2.vector.getZ();
-            if (!(g > f)) continue;
-            f = g;
-            direction = direction2;
+        Direction result = WEST;
+        float lastHighestDot = Float.MIN_VALUE;
+        for (Direction facing : ALL) {
+            float dot = facing.normal3f.dot(x, y, z);
+            if (!(dot > lastHighestDot)) continue;
+            lastHighestDot = dot;
+            result = facing;
         }
-        return direction;
+        return result;
     }
 
     public String toString() {
@@ -324,15 +317,19 @@ public enum Direction implements StringIdentifiable {
     }
 
     public static Direction get(AxisDirection direction, Axis axis) {
-        for (Direction direction2 : ALL) {
-            if (direction2.getDirection() != direction || direction2.getAxis() != axis) continue;
-            return direction2;
+        for (Direction dir : ALL) {
+            if (dir.getDirection() != direction || dir.getAxis() != axis) continue;
+            return dir;
         }
         throw new IllegalArgumentException("No such direction: " + direction + " " + axis);
     }
 
-    public Vec3i getVector() {
+    public Vec3i getUnitVec3i() {
         return vector;
+    }
+
+    public Vector3fc getUnitVec3f() {
+        return normal3f;
     }
 
     /**
@@ -343,10 +340,11 @@ public enum Direction implements StringIdentifiable {
      * <p>This always returns {@code false} for vertical directions.
      */
     public boolean pointsTo(float yaw) {
-        float f = yaw * ((float)Math.PI / 180);
-        float g = -net.minecraft.util.math.MathHelper.sin(f);
-        float h = net.minecraft.util.math.MathHelper.cos(f);
-        return (float)vector.getX() * g + (float)vector.getZ() * h > 0.0f;
+        float angle = yaw * MathHelper.DEGREES_TO_RADIANS;
+        float dx = -MathHelper.sin(angle);
+        float dz = MathHelper.cos(angle);
+        // Compute fma
+        return (float) vector.getX() * dx + (float) vector.getZ() * dz > 0.0f;
     }
 
     static {
@@ -355,7 +353,7 @@ public enum Direction implements StringIdentifiable {
         ALL = Direction.values();
         VALUES = Arrays.stream(ALL).sorted(Comparator.comparingInt(direction -> direction.id)).toArray(Direction[]::new);
         HORIZONTAL = Arrays.stream(ALL).filter(direction -> direction.getAxis().isHorizontal()).sorted(Comparator.comparingInt(direction -> direction.idHorizontal)).toArray(Direction[]::new);
-        VECTOR_TO_DIRECTION = Arrays.stream(ALL).collect(Collectors.toMap(direction -> StationBlockPos.create(direction.getVector()).asLong(), direction -> direction, (direction1, direction2) -> {
+        VECTOR_TO_DIRECTION = Arrays.stream(ALL).collect(Collectors.toMap(direction -> StationBlockPos.create(direction.getUnitVec3i()).asLong(), direction -> direction, (direction1, direction2) -> {
             throw new IllegalArgumentException("Duplicate keys");
         }, Long2ObjectOpenHashMap::new));
     }

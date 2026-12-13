@@ -16,11 +16,11 @@ import static net.modificationstation.stationapi.api.util.math.MathHelper.square
  * A vector composed of 3 integers.
  * 
  * <p>This class is very often used to hold the coordinates. To hold
- * positions for entities and other non-voxels, consider using {@link Vec3f} (that holds
+ * positions for entities and other non-voxels, consider using {@link org.joml.Vector3f} (that holds
  * values using {@code float}) or {@link Vec3d} (that holds values using {@code double})
  * instead.
  * 
- * @see Vec3f
+ * @see org.joml.Vector3f
  * @see Vec3d
  */
 @Unmodifiable

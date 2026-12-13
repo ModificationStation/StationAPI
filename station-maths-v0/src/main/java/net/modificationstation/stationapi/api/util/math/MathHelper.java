@@ -2,10 +2,46 @@ package net.modificationstation.stationapi.api.util.math;
 
 import com.google.common.primitives.Floats;
 import com.google.common.primitives.Ints;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 
+/**
+ * Extended version of vanilla's {@link net.minecraft.util.math.MathHelper}
+ */
 public class MathHelper {
+    public static final float DEGREES_TO_RADIANS = (float) Math.PI / 180;
+    public static final float RADIANS_TO_DEGREES = 180 / (float) Math.PI;
     public static final float SQUARE_ROOT_OF_TWO = sqrt(2.0F);
     private static final int[] MULTIPLY_DE_BRUIJN_BIT_POSITION = new int[]{0, 1, 28, 2, 29, 14, 24, 3, 30, 22, 20, 15, 25, 17, 4, 8, 31, 27, 13, 23, 21, 19, 16, 7, 26, 12, 18, 6, 11, 5, 10, 9};
+
+    public static float sin(float value) {
+        return net.minecraft.util.math.MathHelper.sin(value);
+    }
+
+    public static float cos(float value) {
+        return net.minecraft.util.math.MathHelper.cos(value);
+    }
+
+    public static int floor(float value) {
+        return net.minecraft.util.math.MathHelper.floor(value);
+    }
+
+    public static int floor(double value) {
+        return net.minecraft.util.math.MathHelper.floor(value);
+    }
+
+    public static float abs(float value) {
+        return net.minecraft.util.math.MathHelper.abs(value);
+    }
+
+    public static double absMax(double a, double b) {
+        return net.minecraft.util.math.MathHelper.absMax(a, b);
+    }
+
+    public static int floorDiv(int dividend, int divisor) {
+        return dividend < 0 ? -((-dividend - 1) / divisor) - 1 : dividend / divisor;
+    }
+
 
     public static int ceil(float value) {
         int i = (int)value;

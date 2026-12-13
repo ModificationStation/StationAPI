@@ -7,6 +7,7 @@ import it.unimi.dsi.fastutil.booleans.BooleanList;
 import net.modificationstation.stationapi.api.util.StringIdentifiable;
 import net.modificationstation.stationapi.api.util.Util;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix3f;
 
 import java.util.Arrays;
 import java.util.Map;
@@ -101,10 +102,10 @@ public enum DirectionTransformation implements StringIdentifiable {
         this.flipZ = flipZ;
         this.axisTransformation = axisTransformation;
         this.matrix = new Matrix3f();
-        this.matrix.a00 = flipX ? -1.0F : 1.0F;
-        this.matrix.a11 = flipY ? -1.0F : 1.0F;
-        this.matrix.a22 = flipZ ? -1.0F : 1.0F;
-        this.matrix.multiply(axisTransformation.getMatrix());
+        this.matrix.m00 = flipX ? -1.0F : 1.0F;
+        this.matrix.m11 = flipY ? -1.0F : 1.0F;
+        this.matrix.m22 = flipZ ? -1.0F : 1.0F;
+        this.matrix.mul(axisTransformation.getMatrix());
     }
 
     private BooleanList getAxisFlips() {
