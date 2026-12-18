@@ -71,6 +71,6 @@ public class ItemDispenseContext {
     }
 
     public BlockPos getFacingBlockPos() {
-        return new BlockPos(dispenser.x, dispenser.y, dispenser.z).add(direction.getVector());
+        return new BlockPos(dispenser.x, dispenser.y, dispenser.z).add(direction.getUnitVec3i());
     }
 }

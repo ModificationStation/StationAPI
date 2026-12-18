@@ -4,6 +4,7 @@ import com.mojang.datafixers.util.Pair;
 import net.modificationstation.stationapi.api.util.Util;
 import org.apache.commons.lang3.tuple.Triple;
 import org.jetbrains.annotations.Nullable;
+import org.joml.*;
 
 import java.util.Objects;
 
@@ -11,19 +12,21 @@ public final class AffineTransformation {
     private final Matrix4f matrix;
     private boolean initialized;
     @Nullable
-    private Vec3f translation;
+    private Vector3f translation;
     @Nullable
-    private Quaternion rotation2;
+    private Quaternionf leftRotation;
     @Nullable
-    private Vec3f scale;
+    private Vector3f scale;
     @Nullable
-    private Quaternion rotation1;
+    private Quaternionf rightRotation;
     private static final AffineTransformation IDENTITY = Util.make(() -> {
-        Matrix4f matrix4f = new Matrix4f();
-        matrix4f.loadIdentity();
-        AffineTransformation affineTransformation = new AffineTransformation(matrix4f);
-        affineTransformation.getRotation2();
-        return affineTransformation;
+        AffineTransformation identity = new AffineTransformation(new Matrix4f());
+        identity.translation = new Vector3f();
+        identity.leftRotation = new Quaternionf();
+        identity.scale = new Vector3f(1.0F, 1.0F, 1.0F);
+        identity.rightRotation = new Quaternionf();
+        identity.initialized = true;
+        return identity;
     });
 
     public AffineTransformation(@Nullable Matrix4f matrix) {
@@ -35,12 +38,12 @@ public final class AffineTransformation {
 
     }
 
-    public AffineTransformation(@Nullable Vec3f translation, @Nullable Quaternion rotation2, @Nullable Vec3f scale, @Nullable Quaternion rotation1) {
-        this.matrix = setup(translation, rotation2, scale, rotation1);
-        this.translation = translation != null ? translation : new Vec3f();
-        this.rotation2 = rotation2 != null ? rotation2 : Quaternion.IDENTITY.copy();
-        this.scale = scale != null ? scale : new Vec3f(1.0F, 1.0F, 1.0F);
-        this.rotation1 = rotation1 != null ? rotation1 : Quaternion.IDENTITY.copy();
+    public AffineTransformation(@Nullable Vector3f translation, @Nullable Quaternionf leftRotation, @Nullable Vector3f scale, @Nullable Quaternionf rightRotation) {
+        this.matrix = setup(translation, leftRotation, scale, rightRotation);
+        this.translation = translation != null ? translation : new Vector3f();
+        this.leftRotation = leftRotation != null ? leftRotation : new Quaternionf();
+        this.scale = scale != null ? scale : new Vector3f(1.0F, 1.0F, 1.0F);
+        this.rightRotation = rightRotation != null ? rightRotation : new Quaternionf();
         this.initialized = true;
     }
 
@@ -50,7 +53,7 @@ public final class AffineTransformation {
 
     public AffineTransformation multiply(AffineTransformation other) {
         Matrix4f matrix4f = this.getMatrix();
-        matrix4f.multiply(other.getMatrix());
+        matrix4f.mul(other.getMatrix());
         return new AffineTransformation(matrix4f);
     }
 
@@ -59,62 +62,75 @@ public final class AffineTransformation {
         if (this == IDENTITY) {
             return this;
         } else {
-            Matrix4f matrix4f = this.getMatrix();
-            return matrix4f.invert() ? new AffineTransformation(matrix4f) : null;
+            Matrix4f inverted = this.getMatrix().invert();
+            return inverted.isFinite() ? new AffineTransformation(inverted) : null;
         }
     }
 
     private void init() {
         if (!this.initialized) {
-            Pair<Matrix3f, Vec3f> pair = getLinearTransformationAndTranslationFromAffine(this.matrix);
-            Triple<Quaternion, Vec3f, Quaternion> triple = pair.getFirst().decomposeLinearTransformation();
-            this.translation = pair.getSecond();
-            this.rotation2 = triple.getLeft();
-            this.scale = triple.getMiddle();
-            this.rotation1 = triple.getRight();
+            float scaleFactor = 1.0F / this.matrix.m33();
+            Triple<Quaternionf, Vector3f, Quaternionf> triple = MatrixUtil.svdDecompose(new Matrix3f(this.matrix).scale(scaleFactor));
+            this.translation = this.matrix.getTranslation(new Vector3f()).mul(scaleFactor);
+            this.leftRotation = new Quaternionf(triple.getLeft());
+            this.scale = new Vector3f(triple.getMiddle());
+            this.rightRotation = new Quaternionf(triple.getRight());
             this.initialized = true;
         }
 
     }
 
-    private static Matrix4f setup(@Nullable Vec3f translation, @Nullable Quaternion rotation2, @Nullable Vec3f scale, @Nullable Quaternion rotation1) {
-        Matrix4f matrix4f = new Matrix4f();
-        matrix4f.loadIdentity();
-        if (rotation2 != null) {
-            matrix4f.multiply(new Matrix4f(rotation2));
+    private static Matrix4f setup(@Nullable Vector3f translation, @Nullable Quaternionf leftRotation, @Nullable Vector3f scale, @Nullable Quaternionf rightRotation) {
+        Matrix4f result = new Matrix4f();
+
+        if (translation != null) {
+            result.translation(translation);
+        }
+
+        if (leftRotation != null) {
+            result.rotate(leftRotation);
         }
 
         if (scale != null) {
-            matrix4f.multiply(Matrix4f.scale(scale.getX(), scale.getY(), scale.getZ()));
+            result.scale(scale);
         }
 
-        if (rotation1 != null) {
-            matrix4f.multiply(new Matrix4f(rotation1));
+        if (rightRotation != null) {
+            result.rotate(rightRotation);
         }
 
-        if (translation != null) {
-            matrix4f.a03 = translation.getX();
-            matrix4f.a13 = translation.getY();
-            matrix4f.a23 = translation.getZ();
-        }
-
-        return matrix4f;
+        return result;
     }
 
-    public static Pair<Matrix3f, Vec3f> getLinearTransformationAndTranslationFromAffine(Matrix4f affineTransform) {
-        affineTransform.multiply(1.0F / affineTransform.a33);
-        Vec3f vector3f = new Vec3f(affineTransform.a03, affineTransform.a13, affineTransform.a23);
+    public static Pair<Matrix3f, Vector3f> getLinearTransformationAndTranslationFromAffine(Matrix4f affineTransform) {
+        affineTransform.scale(1.0F / affineTransform.m33());
+        Vector3f vector3f = new Vector3f(affineTransform.m03(), affineTransform.m13(), affineTransform.m23());
         Matrix3f matrix3f = new Matrix3f(affineTransform);
         return Pair.of(matrix3f, vector3f);
     }
 
     public Matrix4f getMatrix() {
-        return this.matrix.copy();
+        return new Matrix4f(this.matrix);
     }
 
-    public Quaternion getRotation2() {
+    public Vector3f getTranslation() {
         this.init();
-        return this.rotation2.copy();
+        return new Vector3f(this.translation);
+    }
+
+    public Quaternionf getLeftRotation() {
+        this.init();
+        return new Quaternionf(this.leftRotation);
+    }
+
+    public Vector3f getScale() {
+        this.init();
+        return new Vector3f(this.scale);
+    }
+
+    public Quaternionf getRightRotation() {
+        this.init();
+        return new Quaternionf(this.rightRotation);
     }
 
     public boolean equals(Object object) {

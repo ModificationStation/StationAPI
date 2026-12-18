@@ -7,8 +7,8 @@ import net.minecraft.util.math.MathHelper;
 import net.modificationstation.stationapi.api.client.render.model.ModelRotation;
 import net.modificationstation.stationapi.api.util.JsonHelper;
 import net.modificationstation.stationapi.api.util.math.Direction;
-import net.modificationstation.stationapi.api.util.math.Vec3f;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 import java.lang.reflect.Type;
 import java.util.EnumMap;
@@ -18,13 +18,13 @@ import java.util.Map.Entry;
 
 @Environment(EnvType.CLIENT)
 public class ModelElement {
-    public final Vec3f from;
-    public final Vec3f to;
+    public final Vector3f from;
+    public final Vector3f to;
     public final Map<Direction, ModelElementFace> faces;
     public final ModelRotation rotation;
     public final boolean shade;
 
-    public ModelElement(Vec3f from, Vec3f to, Map<Direction, ModelElementFace> faces, @Nullable ModelRotation rotation, boolean shade) {
+    public ModelElement(Vector3f from, Vector3f to, Map<Direction, ModelElementFace> faces, @Nullable ModelRotation rotation, boolean shade) {
         this.from = from;
         this.to = to;
         this.faces = faces;
@@ -42,12 +42,12 @@ public class ModelElement {
 
     private float[] getRotatedMatrix(Direction direction) {
         return switch (direction) {
-            case DOWN -> new float[] { from.getX(), 16 - to.getZ(), to.getX(), 16 - from.getZ() };
-            case UP -> new float[] { from.getX(), from.getZ(), to.getX(), to.getZ() };
-            case WEST -> new float[] { 16 - to.getX(), 16 - to.getY(), 16 - from.getX(), 16 - from.getY() };
-            case EAST -> new float[] { from.getX(), 16 - to.getY(), to.getX(), 16 - from.getY() };
-            case SOUTH -> new float[] { from.getZ(), 16 - to.getY(), to.getZ(), 16 - from.getY() };
-            case NORTH -> new float[] { 16 - to.getZ(), 16 - to.getY(), 16 - from.getZ(), 16 - from.getY() };
+            case DOWN -> new float[] { from.x(), 16 - to.z(), to.x(), 16 - from.z() };
+            case UP -> new float[] { from.x(), from.z(), to.x(), to.z() };
+            case WEST -> new float[] { 16 - to.x(), 16 - to.y(), 16 - from.x(), 16 - from.y() };
+            case EAST -> new float[] { from.x(), 16 - to.y(), to.x(), 16 - from.y() };
+            case SOUTH -> new float[] { from.z(), 16 - to.y(), to.z(), 16 - from.y() };
+            case NORTH -> new float[] { 16 - to.z(), 16 - to.y(), 16 - from.z(), 16 - from.y() };
         };
     }
 
@@ -58,8 +58,8 @@ public class ModelElement {
 
         public ModelElement deserialize(JsonElement jsonElement, Type type, JsonDeserializationContext jsonDeserializationContext) throws JsonParseException {
             JsonObject jsonObject = jsonElement.getAsJsonObject();
-            Vec3f vec3f = this.deserializeFrom(jsonObject);
-            Vec3f vec3f1 = this.deserializeTo(jsonObject);
+            Vector3f vec3f = this.deserializeFrom(jsonObject);
+            Vector3f vec3f1 = this.deserializeTo(jsonObject);
             ModelRotation modelRotation = this.deserializeRotation(jsonObject);
             Map<Direction, ModelElementFace> map = this.deserializeFacesValidating(jsonDeserializationContext, jsonObject);
             if (jsonObject.has("shade") && !JsonHelper.hasBoolean(jsonObject, "shade"))
@@ -75,8 +75,8 @@ public class ModelElement {
             ModelRotation modelRotation = null;
             if (object.has("rotation")) {
                 JsonObject jsonObject = JsonHelper.getObject(object, "rotation");
-                Vec3f vec3f = this.deserializeVec3f(jsonObject, "origin");
-                vec3f.scale(0.0625F);
+                Vector3f vec3f = this.deserializeVec3f(jsonObject, "origin");
+                vec3f.mul(0.0625F);
                 Direction.Axis axis = this.deserializeAxis(jsonObject);
                 float f = this.deserializeRotationAngle(jsonObject);
                 boolean bl = JsonHelper.getBoolean(jsonObject, "rescale", false);
@@ -124,21 +124,21 @@ public class ModelElement {
             else return direction;
         }
 
-        private Vec3f deserializeTo(JsonObject object) {
-            Vec3f Vec3f = this.deserializeVec3f(object, "to");
-            if (Vec3f.getX() >= -16.0F && Vec3f.getY() >= -16.0F && Vec3f.getZ() >= -16.0F && Vec3f.getX() <= 32.0F && Vec3f.getY() <= 32.0F && Vec3f.getZ() <= 32.0F)
+        private Vector3f deserializeTo(JsonObject object) {
+            Vector3f Vec3f = this.deserializeVec3f(object, "to");
+            if (Vec3f.x() >= -16.0F && Vec3f.y() >= -16.0F && Vec3f.z() >= -16.0F && Vec3f.x() <= 32.0F && Vec3f.y() <= 32.0F && Vec3f.z() <= 32.0F)
                 return Vec3f;
             else throw new JsonParseException("'to' specifier exceeds the allowed boundaries: " + Vec3f);
         }
 
-        private Vec3f deserializeFrom(JsonObject object) {
-            Vec3f Vec3f = this.deserializeVec3f(object, "from");
-            if (Vec3f.getX() >= -16.0F && Vec3f.getY() >= -16.0F && Vec3f.getZ() >= -16.0F && Vec3f.getX() <= 32.0F && Vec3f.getY() <= 32.0F && Vec3f.getZ() <= 32.0F)
+        private Vector3f deserializeFrom(JsonObject object) {
+            Vector3f Vec3f = this.deserializeVec3f(object, "from");
+            if (Vec3f.x() >= -16.0F && Vec3f.y() >= -16.0F && Vec3f.z() >= -16.0F && Vec3f.x() <= 32.0F && Vec3f.y() <= 32.0F && Vec3f.z() <= 32.0F)
                 return Vec3f;
             else throw new JsonParseException("'from' specifier exceeds the allowed boundaries: " + Vec3f);
         }
 
-        private Vec3f deserializeVec3f(JsonObject object, String name) {
+        private Vector3f deserializeVec3f(JsonObject object, String name) {
             JsonArray jsonArray = JsonHelper.getArray(object, name);
             if (jsonArray.size() != 3)
                 throw new JsonParseException("Expected 3 " + name + " values, found: " + jsonArray.size());
@@ -148,7 +148,7 @@ public class ModelElement {
                 for(int i = 0; i < fs.length; ++i)
                     fs[i] = JsonHelper.asFloat(jsonArray.get(i), name + "[" + i + "]"); // modern has x and z swapped
 
-                return new Vec3f(fs[0], fs[1], fs[2]);
+                return new Vector3f(fs[0], fs[1], fs[2]);
             }
         }
     }

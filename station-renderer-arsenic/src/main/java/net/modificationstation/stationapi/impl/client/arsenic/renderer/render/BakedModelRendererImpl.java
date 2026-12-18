@@ -204,7 +204,7 @@ public class BakedModelRendererImpl implements BakedModelRenderer {
         transformation.apply();
         boolean side = model.isSideLit();
         if (side && renderMode == ModelTransformation.Mode.GUI) {
-            float angle = transformation.rotation.getY() - 315;
+            float angle = transformation.rotation.y() - 315;
             if (angle != 0) {
                 Lighting.turnOff();
                 glPushMatrix();

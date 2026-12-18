@@ -5,10 +5,11 @@ import net.minecraft.client.util.GlAllocationUtils;
 import net.modificationstation.stationapi.api.client.render.StationTessellator;
 import net.modificationstation.stationapi.api.client.render.model.BakedQuad;
 import net.modificationstation.stationapi.api.util.math.Direction;
-import net.modificationstation.stationapi.api.util.math.Matrix4f;
-import net.modificationstation.stationapi.api.util.math.Vec3f;
-import net.modificationstation.stationapi.api.util.math.Vec4f;
+import net.modificationstation.stationapi.api.util.math.MatrixUtil;
+import net.modificationstation.stationapi.api.util.math.RotationAxis;
 import net.modificationstation.stationapi.mixin.render.client.TessellatorAccessor;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
 
 import java.nio.ByteBuffer;
 import java.util.Arrays;
@@ -26,7 +27,7 @@ public class StationTessellatorImpl implements StationTessellator {
     private final Tessellator self;
     private final TessellatorAccessor access;
     private final int[] fastVertexData = new int[32];
-    private final Vec4f damageUV = new Vec4f();
+    private final Vector4f damageUV = new Vector4f();
 
     public StationTessellatorImpl(Tessellator tessellator) {
         self = tessellator;
@@ -58,36 +59,36 @@ public class StationTessellatorImpl implements StationTessellator {
         fastVertexData[30] = normal;
         if (spreadUV) {
             Direction facing = quad.getFace();
-            Matrix4f texture = Matrix4f.translateTmp((float) access.getXOffset(), (float) access.getYOffset(), (float) access.getZOffset());
+            Matrix4f texture = new Matrix4f().translation((float) access.getXOffset(), (float) access.getYOffset(), (float) access.getZOffset());
             texture.invert();
             damageUV.set(Float.intBitsToFloat(fastVertexData[0]), Float.intBitsToFloat(fastVertexData[1]), Float.intBitsToFloat(fastVertexData[2]), 1.0F);
-            damageUV.transform(texture);
-            damageUV.rotate(Vec3f.POSITIVE_Y.getDegreesQuaternion(180.0F));
-            damageUV.rotate(Vec3f.POSITIVE_X.getDegreesQuaternion(-90.0F));
+            texture.transform(damageUV);
+            damageUV.rotate(RotationAxis.POSITIVE_Y.rotationDegrees(180.0F));
+            damageUV.rotate(RotationAxis.POSITIVE_X.rotationDegrees(-90.0F));
             damageUV.rotate(facing.getRotationQuaternion());
-            fastVertexData[3] = Float.floatToRawIntBits(-damageUV.getX());
-            fastVertexData[4] = Float.floatToRawIntBits(-damageUV.getY());
+            fastVertexData[3] = Float.floatToRawIntBits(-damageUV.x());
+            fastVertexData[4] = Float.floatToRawIntBits(-damageUV.y());
             damageUV.set(Float.intBitsToFloat(fastVertexData[8]), Float.intBitsToFloat(fastVertexData[9]), Float.intBitsToFloat(fastVertexData[10]), 1.0F);
-            damageUV.transform(texture);
-            damageUV.rotate(Vec3f.POSITIVE_Y.getDegreesQuaternion(180.0F));
-            damageUV.rotate(Vec3f.POSITIVE_X.getDegreesQuaternion(-90.0F));
+            texture.transform(damageUV);
+            damageUV.rotate(RotationAxis.POSITIVE_Y.rotationDegrees(180.0F));
+            damageUV.rotate(RotationAxis.POSITIVE_X.rotationDegrees(-90.0F));
             damageUV.rotate(facing.getRotationQuaternion());
-            fastVertexData[11] = Float.floatToRawIntBits(-damageUV.getX());
-            fastVertexData[12] = Float.floatToRawIntBits(-damageUV.getY());
+            fastVertexData[11] = Float.floatToRawIntBits(-damageUV.x());
+            fastVertexData[12] = Float.floatToRawIntBits(-damageUV.y());
             damageUV.set(Float.intBitsToFloat(fastVertexData[16]), Float.intBitsToFloat(fastVertexData[17]), Float.intBitsToFloat(fastVertexData[18]), 1.0F);
-            damageUV.transform(texture);
-            damageUV.rotate(Vec3f.POSITIVE_Y.getDegreesQuaternion(180.0F));
-            damageUV.rotate(Vec3f.POSITIVE_X.getDegreesQuaternion(-90.0F));
+            texture.transform(damageUV);
+            damageUV.rotate(RotationAxis.POSITIVE_Y.rotationDegrees(180.0F));
+            damageUV.rotate(RotationAxis.POSITIVE_X.rotationDegrees(-90.0F));
             damageUV.rotate(facing.getRotationQuaternion());
-            fastVertexData[19] = Float.floatToRawIntBits(-damageUV.getX());
-            fastVertexData[20] = Float.floatToRawIntBits(-damageUV.getY());
+            fastVertexData[19] = Float.floatToRawIntBits(-damageUV.x());
+            fastVertexData[20] = Float.floatToRawIntBits(-damageUV.y());
             damageUV.set(Float.intBitsToFloat(fastVertexData[24]), Float.intBitsToFloat(fastVertexData[25]), Float.intBitsToFloat(fastVertexData[26]), 1.0F);
-            damageUV.transform(texture);
-            damageUV.rotate(Vec3f.POSITIVE_Y.getDegreesQuaternion(180.0F));
-            damageUV.rotate(Vec3f.POSITIVE_X.getDegreesQuaternion(-90.0F));
+            texture.transform(damageUV);
+            damageUV.rotate(RotationAxis.POSITIVE_Y.rotationDegrees(180.0F));
+            damageUV.rotate(RotationAxis.POSITIVE_X.rotationDegrees(-90.0F));
             damageUV.rotate(facing.getRotationQuaternion());
-            fastVertexData[27] = Float.floatToRawIntBits(-damageUV.getX());
-            fastVertexData[28] = Float.floatToRawIntBits(-damageUV.getY());
+            fastVertexData[27] = Float.floatToRawIntBits(-damageUV.x());
+            fastVertexData[28] = Float.floatToRawIntBits(-damageUV.y());
         }
         if (!access.getColorDisabled()) {
             fastVertexData[5] = colour0;
